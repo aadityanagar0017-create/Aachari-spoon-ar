@@ -1,0 +1,3496 @@
+### Important Clarification Before the Project Files
+1. **Regarding "Dine House" / Single HTML vs. React + Vite:** As noted earlier, I do not have access to an external "Dine House" website, and your message contains both the newly added **React + Vite + GitHub + Cloudflare Pages** requirement at the top and the leftover single-HTML **Dine House** paragraph at the bottom.
+2. Since you already received a single-file `index.html` in the previous turn and have now added explicit **React + Vite + `dist` + Cloudflare Pages** deployment requirements, below is the **complete, production-ready React + Vite project** for **AACHARI SPOON** using your supplied 17-dish menu image.
+
+---
+
+## Project Structure
+
+```text
+aachari-spoon-menu/
+├── .gitignore
+├── index.html
+├── package.json
+├── vite.config.js
+├── public/
+│   └── _redirects
+└── src/
+    ├── main.jsx
+    ├── App.jsx
+    ├── index.css
+    ├── data/
+    │   └── dishes.js
+    ├── three/
+    │   └── dishModelBuilder.js
+    └── components/
+        ├── Navbar.jsx
+        ├── Hero.jsx
+        ├── DishStage3D.jsx
+        ├── SearchAndFilter.jsx
+        ├── DishCard.jsx
+        ├── DishDetailModal.jsx
+        ├── AROverlay.jsx
+        └── AdminNutritionModal.jsx
+```
+
+---
+
+## 1. Root Configuration Files
+
+### `package.json`
+```json
+{
+  "name": "aachari-spoon-3d-ar-menu",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.160.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.2",
+    "vite": "^5.4.10"
+  }
+}
+```
+
+### `vite.config.js`
+```js
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    outDir: 'dist',
+    sourcemap: false
+  }
+});
+```
+
+### `.gitignore`
+```gitignore
+node_modules
+dist
+.DS_Store
+*.local
+```
+
+### `public/_redirects`
+```text
+/* /index.html 200
+```
+
+### `index.html`
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>AACHARI SPOON — 3D &amp; AR Interactive Restaurant Menu</title>
+    <meta
+      name="description"
+      content="Experience Every Dish Before You Taste It. Explore Aachari Spoon's Chef's Signature Mains in interactive 360° 3D and Augmented Reality."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Google Model Viewer for native iOS Quick Look & Android Scene Viewer AR -->
+    <script
+      type="module"
+      src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"
+    ></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+```
+
+---
+
+## 2. Source Entry & Global Styles
+
+### `src/main.jsx`
+```jsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import './index.css';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+```
+
+### `src/index.css`
+```css
+:root {
+  --cream: #FAF5EB;
+  --cream-deep: #F1E8D6;
+  --forest: #0F281E;
+  --forest-mid: #173A2C;
+  --forest-soft: #234E3C;
+  --gold: #C89B3C;
+  --gold-light: #E5C16E;
+  --gold-dark: #9B7322;
+  --copper: #8C4A27;
+  --ink: #1A241E;
+  --muted: #5C665F;
+  --border-gold: rgba(200, 155, 60, 0.28);
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --shadow-lux: 0 24px 60px rgba(15, 40, 30, 0.14);
+  --shadow-card: 0 12px 32px rgba(15, 40, 30, 0.08);
+  --transition: 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(200, 155, 60, 0.09), transparent 42%),
+    radial-gradient(circle at 88% 35%, rgba(23, 58, 44, 0.06), transparent 46%),
+    var(--cream);
+}
+
+h1, h2, h3, h4, .serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: 0.01em;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* App Splash Loader */
+.app-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--forest);
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+.app-loader.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.loader-emblem {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(200, 155, 60, 0.45);
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.loader-emblem::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--gold);
+  animation: spinFast 1.1s linear infinite;
+}
+@keyframes spinFast {
+  to { transform: rotate(360deg); }
+}
+
+/* Navbar */
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: 14px 24px;
+  transition: background 0.35s ease, backdrop-filter 0.35s ease, box-shadow 0.35s ease;
+}
+.navbar.scrolled {
+  background: rgba(15, 40, 30, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+.nav-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--cream);
+}
+.brand-crest {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  display: grid;
+  place-items: center;
+  color: var(--forest);
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(200, 155, 60, 0.35);
+}
+.brand-text strong {
+  display: block;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--cream);
+}
+.brand-text span {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+  opacity: 0.92;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.nav-links a {
+  color: rgba(250, 245, 235, 0.88);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: color 0.25s;
+}
+.nav-links a:hover { color: var(--gold-light); }
+.nav-cta {
+  background: rgba(200, 155, 60, 0.18);
+  border: 1px solid rgba(200, 155, 60, 0.55);
+  color: var(--gold-light);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+.nav-cta:hover {
+  background: var(--gold);
+  color: var(--forest);
+}
+
+/* Hero Section */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  background:
+    radial-gradient(circle at 72% 45%, rgba(200, 155, 60, 0.2), transparent 48%),
+    radial-gradient(circle at 20% 80%, rgba(35, 78, 60, 0.55), transparent 55%),
+    linear-gradient(155deg, #091A13 0%, var(--forest) 52%, #193E2F 100%);
+  color: var(--cream);
+  padding: 106px 24px 72px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.hero-mandala {
+  position: absolute;
+  right: -120px;
+  top: 50%;
+  width: 680px;
+  height: 680px;
+  opacity: 0.08;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, transparent 22%, var(--gold) 22.5%, transparent 23%),
+    repeating-conic-gradient(from 0deg, var(--gold) 0deg 2deg, transparent 2deg 15deg);
+  border-radius: 50%;
+}
+.hero-grid {
+  max-width: 1320px;
+  margin: 0 auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 40px;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+}
+.hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 193, 110, 0.35);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--gold-light);
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.hero-title {
+  font-size: clamp(2.8rem, 6vw, 5.1rem);
+  line-height: 0.96;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #FFFDF8 0%, #E5C16E 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 14px;
+}
+.hero-subtitle {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  font-style: italic;
+  color: var(--gold-light);
+  margin-bottom: 14px;
+}
+.hero-tagline {
+  font-size: 1.04rem;
+  line-height: 1.65;
+  color: rgba(250, 245, 235, 0.82);
+  max-width: 540px;
+  margin-bottom: 30px;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.btn {
+  border: none;
+  border-radius: 999px;
+  padding: 15px 28px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: var(--transition);
+  text-decoration: none;
+}
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--forest);
+  box-shadow: 0 14px 34px rgba(200, 155, 60, 0.34);
+}
+.btn-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px rgba(200, 155, 60, 0.48);
+}
+.btn-glass {
+  background: rgba(250, 245, 235, 0.09);
+  border: 1px solid rgba(250, 245, 235, 0.3);
+  color: var(--cream);
+  backdrop-filter: blur(10px);
+}
+.btn-glass:hover {
+  background: rgba(250, 245, 235, 0.18);
+  transform: translateY(-2px);
+}
+.btn-forest {
+  background: var(--forest);
+  color: var(--cream);
+  box-shadow: 0 10px 26px rgba(15, 40, 30, 0.22);
+}
+.btn-forest:hover {
+  background: var(--forest-mid);
+  transform: translateY(-2px);
+}
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(250, 245, 235, 0.14);
+}
+.hero-stat strong {
+  display: block;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.55rem;
+  color: var(--gold-light);
+}
+.hero-stat span {
+  font-size: 0.78rem;
+  color: rgba(250, 245, 235, 0.72);
+}
+
+/* 3D Stages */
+.hero-stage {
+  position: relative;
+  height: clamp(340px, 52vw, 520px);
+  border-radius: 32px;
+  background: radial-gradient(circle at 50% 45%, rgba(229, 193, 110, 0.18), rgba(15, 40, 30, 0.35) 70%);
+  border: 1px solid rgba(229, 193, 110, 0.24);
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+}
+.stage-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.stage-canvas:active { cursor: grabbing; }
+.stage-badge {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  background: rgba(15, 40, 30, 0.76);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(229, 193, 110, 0.32);
+  color: var(--cream);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #5AE487;
+  box-shadow: 0 0 0 4px rgba(90, 228, 135, 0.2);
+}
+.stage-dish-switcher {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(15, 40, 30, 0.78);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(229, 193, 110, 0.25);
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+.stage-dish-switcher small {
+  color: var(--gold-light);
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.stage-dish-switcher strong {
+  font-size: 0.95rem;
+  color: var(--cream);
+}
+.hero-mini-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hero-mini-pill {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid transparent;
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.hero-mini-pill.active {
+  background: var(--gold);
+  color: var(--forest);
+  font-weight: 600;
+}
+
+/* Sections & Scroll Storytelling */
+.section {
+  padding: 84px 24px;
+  max-width: 1320px;
+  margin: 0 auto;
+  position: relative;
+}
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 34px;
+}
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-dark);
+  display: block;
+  margin-bottom: 8px;
+}
+.section-title {
+  font-size: clamp(2rem, 3.8vw, 3.1rem);
+  color: var(--forest);
+  line-height: 1.08;
+}
+.section-desc {
+  max-width: 520px;
+  color: var(--muted);
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(28px) scale(0.985);
+  transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.in-view {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Story Strip */
+.story-strip {
+  background: var(--forest);
+  color: var(--cream);
+  padding: 58px 24px;
+}
+.story-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+.story-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(229, 193, 110, 0.22);
+  border-radius: var(--radius-md);
+  padding: 26px;
+}
+.story-num {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2rem;
+  color: var(--gold-light);
+  margin-bottom: 8px;
+}
+.story-card h3 {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+  color: var(--cream);
+}
+.story-card p {
+  font-size: 0.88rem;
+  color: rgba(250, 245, 235, 0.76);
+  line-height: 1.6;
+}
+
+/* Horizontal Rails */
+.rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(260px, 300px);
+  gap: 20px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x mandatory;
+}
+.rail-card {
+  scroll-snap-align: start;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  cursor: pointer;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  box-shadow: var(--shadow-card);
+  transition: var(--transition);
+  text-align: left;
+}
+.rail-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold);
+}
+.rail-thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--forest);
+}
+.rail-card h4 {
+  font-size: 1.15rem;
+  color: var(--forest);
+  margin-bottom: 3px;
+}
+.rail-card span {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gold-dark);
+}
+
+/* Smart Search & Filters */
+.menu-controls {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 34px;
+  position: relative;
+  z-index: 20;
+}
+.search-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-icon {
+  position: absolute;
+  left: 18px;
+  color: var(--forest-soft);
+  pointer-events: none;
+}
+.search-input {
+  width: 100%;
+  padding: 16px 48px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(15, 40, 30, 0.16);
+  background: #FFFDF8;
+  font-size: 1rem;
+  color: var(--forest);
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.search-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px rgba(200, 155, 60, 0.18);
+}
+.clear-search-btn {
+  position: absolute;
+  right: 14px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 40, 30, 0.08);
+  color: var(--forest);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.search-suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: #FFFDF9;
+  border: 1px solid var(--border-gold);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lux);
+  overflow: hidden;
+  z-index: 40;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.suggestion-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 12px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(15, 40, 30, 0.06);
+  text-align: left;
+}
+.suggestion-item:hover {
+  background: rgba(200, 155, 60, 0.12);
+}
+.suggestion-item strong {
+  color: var(--forest);
+  font-size: 0.95rem;
+}
+.suggestion-item span {
+  color: var(--gold-dark);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.sort-select {
+  padding: 0 18px;
+  height: 54px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(15, 40, 30, 0.16);
+  background: #FFFDF8;
+  color: var(--forest);
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filter-pill {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 40, 30, 0.16);
+  background: transparent;
+  color: var(--forest);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s;
+}
+.filter-pill.active,
+.filter-pill:hover {
+  background: var(--forest);
+  color: var(--cream);
+  border-color: var(--forest);
+}
+.veg-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1E7E34;
+  background: rgba(30, 126, 52, 0.08);
+  padding: 7px 12px;
+  border-radius: 999px;
+}
+.veg-dot-box {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #1E7E34;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+}
+.veg-dot-box::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #1E7E34;
+}
+
+/* Menu Grid & Dish Cards */
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 26px;
+}
+.dish-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FDF9F1 100%);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+}
+.dish-card:hover {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-lux);
+}
+.dish-media {
+  position: relative;
+  height: 226px;
+  background: radial-gradient(circle at 50% 45%, #234E3C, #0C2017);
+  overflow: hidden;
+  cursor: pointer;
+}
+.dish-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dish-card:hover .dish-media img { transform: scale(1.06); }
+.dish-badges {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.badge {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.badge-sig {
+  background: rgba(200, 155, 60, 0.92);
+  color: var(--forest);
+}
+.badge-3d {
+  background: rgba(15, 40, 30, 0.84);
+  color: var(--gold-light);
+  border: 1px solid rgba(229, 193, 110, 0.4);
+}
+.dish-body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.dish-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.dish-name {
+  font-size: 1.48rem;
+  color: var(--forest);
+  line-height: 1.15;
+}
+.dish-price {
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: var(--gold-dark);
+  white-space: nowrap;
+  background: rgba(200, 155, 60, 0.14);
+  padding: 4px 11px;
+  border-radius: 999px;
+}
+.dish-desc {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.55;
+  margin-bottom: 16px;
+  flex: 1;
+}
+.dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  font-size: 0.75rem;
+  color: var(--forest-soft);
+}
+.dish-meta span {
+  background: var(--cream-deep);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.dish-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+.btn-card-3d {
+  border: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--forest);
+  color: var(--cream);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.25s;
+}
+.btn-card-3d:hover { background: var(--forest-soft); }
+.btn-card-ar {
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: transparent;
+  color: var(--forest);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.25s;
+}
+.btn-card-ar:hover { background: var(--gold); }
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 56px 24px;
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--gold);
+}
+
+/* Detail Modal */
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(10, 26, 19, 0.74);
+  backdrop-filter: blur(12px);
+  overflow-y: auto;
+  padding: 20px;
+}
+.detail-shell {
+  max-width: 1220px;
+  margin: 12px auto 40px;
+  background: var(--cream);
+  border-radius: 28px;
+  border: 1px solid rgba(229, 193, 110, 0.45);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+}
+.detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  background: var(--forest);
+  color: var(--cream);
+}
+.btn-back {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: var(--cream);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-back:hover { background: rgba(255, 255, 255, 0.2); }
+.detail-main {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+}
+.detail-3d-pane {
+  background: radial-gradient(circle at 50% 42%, #1E4434 0%, #0A1B14 100%);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 470px;
+}
+.detail-3d-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 350px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 193, 110, 0.24);
+}
+.detail-3d-controls {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.angle-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.angle-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(229, 193, 110, 0.3);
+  color: var(--cream);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.angle-btn.active,
+.angle-btn:hover {
+  background: var(--gold);
+  color: var(--forest);
+  font-weight: 600;
+}
+.detail-info-pane {
+  padding: 28px 30px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.detail-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.detail-title-row h2 {
+  font-size: 2.3rem;
+  color: var(--forest);
+  line-height: 1.05;
+}
+.detail-price {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--gold-dark);
+  background: rgba(200, 155, 60, 0.16);
+  padding: 6px 16px;
+  border-radius: 999px;
+}
+.allergen-box {
+  background: rgba(140, 74, 39, 0.09);
+  border: 1px solid rgba(140, 74, 39, 0.28);
+  border-radius: 14px;
+  padding: 12px 15px;
+  font-size: 0.84rem;
+  color: #5F2A11;
+}
+.btn-ar-primary {
+  width: 100%;
+  padding: 16px 24px;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--forest);
+  font-size: 0.98rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 14px 32px rgba(200, 155, 60, 0.34);
+  transition: var(--transition);
+}
+.btn-ar-primary:hover { transform: translateY(-2px); }
+
+.detail-lower {
+  padding: 0 30px 32px;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 24px;
+}
+.panel-card {
+  background: #FFFDF8;
+  border: 1px solid var(--border-gold);
+  border-radius: 20px;
+  padding: 22px;
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.panel-head h3 {
+  font-size: 1.55rem;
+  color: var(--forest);
+}
+.estimate-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(200, 155, 60, 0.16);
+  color: var(--gold-dark);
+}
+.estimate-badge.verified {
+  background: rgba(30, 126, 52, 0.14);
+  color: #16652A;
+}
+.ingredients-list {
+  list-style: none;
+  display: grid;
+  gap: 9px;
+}
+.ingredients-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(15, 40, 30, 0.12);
+  font-size: 0.88rem;
+}
+.ingredients-list strong { color: var(--forest); font-weight: 600; }
+.ingredients-list span { color: var(--muted); }
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.nutri-item {
+  background: var(--cream);
+  border-radius: 12px;
+  padding: 11px 13px;
+  border: 1px solid rgba(15, 40, 30, 0.07);
+}
+.nutri-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}
+.nutri-row strong { color: var(--forest); }
+.nutri-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(15, 40, 30, 0.1);
+  overflow: hidden;
+}
+.nutri-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--forest-soft), var(--gold));
+}
+.recs-strip { padding: 0 30px 30px; }
+
+/* AR Overlay */
+.ar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: #060D0A;
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+}
+.ar-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.ar-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ar-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.ar-hud-top {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.ar-status-pill {
+  background: rgba(10, 26, 19, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(229, 193, 110, 0.4);
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  max-width: 72%;
+}
+.ar-hud-bottom {
+  position: relative;
+  z-index: 10;
+  background: rgba(10, 26, 19, 0.92);
+  border-top: 1px solid rgba(229, 193, 110, 0.25);
+  padding: 14px 20px calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.ar-controls label {
+  font-size: 0.76rem;
+  color: var(--gold-light);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ar-error-card {
+  position: relative;
+  z-index: 12;
+  max-width: 480px;
+  margin: 20px;
+  background: rgba(15, 40, 30, 0.94);
+  border: 1px solid var(--gold);
+  border-radius: 22px;
+  padding: 26px;
+  text-align: center;
+}
+.ar-error-card h3 {
+  font-size: 1.65rem;
+  color: var(--gold-light);
+  margin-bottom: 10px;
+}
+.ar-error-card p {
+  font-size: 0.88rem;
+  color: rgba(250, 245, 235, 0.85);
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+
+/* Admin Modal */
+.admin-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 350;
+  background: rgba(10, 26, 19, 0.75);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.admin-box {
+  background: var(--cream);
+  border-radius: 22px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 26px;
+  border: 1px solid var(--gold);
+}
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 14px 0;
+}
+.admin-field label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--forest);
+  margin-bottom: 4px;
+}
+.admin-field input,
+.admin-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 40, 30, 0.2);
+  background: #FFF;
+  font-size: 0.88rem;
+}
+
+/* Floating Mobile Search */
+.floating-search-btn {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 95;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--forest);
+  box-shadow: 0 14px 30px rgba(15, 40, 30, 0.32);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Footer */
+footer {
+  background: var(--forest);
+  color: var(--cream);
+  padding: 52px 24px 36px;
+  margin-top: 40px;
+  border-top: 2px solid rgba(200, 155, 60, 0.35);
+}
+.footer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: flex-end;
+}
+.footer-notices {
+  max-width: 1320px;
+  margin: 24px auto 0;
+  padding-top: 20px;
+  border-top: 1px solid rgba(250, 245, 235, 0.14);
+  font-size: 0.84rem;
+  color: rgba(250, 245, 235, 0.78);
+  line-height: 1.6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+@media (max-width: 980px) {
+  .hero-grid,
+  .story-inner,
+  .detail-main,
+  .detail-lower {
+    grid-template-columns: 1fr;
+  }
+  .nav-links { display: none; }
+  .floating-search-btn { display: flex; }
+  .detail-lower,
+  .recs-strip { padding: 0 20px 24px; }
+  .detail-info-pane { padding: 22px 20px; }
+}
+@media (max-width: 600px) {
+  .search-row { grid-template-columns: 1fr; }
+  .nutrition-grid,
+  .admin-grid { grid-template-columns: 1fr; }
+  .hero { padding-top: 90px; }
+}
+```
+
+---
+
+## 3. Data Layer & 3D Procedural Engine
+
+### `src/data/dishes.js`
+```js
+export const ADMIN_STORAGE_KEY = 'aachari_spoon_admin_overrides_v1';
+export const RECENT_STORAGE_KEY = 'aachari_spoon_recent_v1';
+
+// All 17 Chef's Signature Mains matched exactly to the Aachari Spoon menu image.
+// Ingredient gram weights & nutrition figures are clearly marked as estimates
+// based on an assumed 300 g standard serving until verified via the Admin Editor.
+export const BASE_DISHES = [
+  {
+    id: 'dal-makhani',
+    name: 'Dal Makhani',
+    price: 449,
+    category: 'lentils',
+    popular: true,
+    signature: true,
+    description: 'Slow-cooked black lentils simmered with butter and spices.',
+    style: { gravy: '#5B2514', gravyHi: '#8D3D22', creamSwirl: true, garnish: 'coriander', chunks: 'lentils', bowl: 'copper' },
+    allergens: 'Contains Dairy (Butter, Cream).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Whole black urad dal', '110 g (est.)'],
+      ['Kidney beans', '20 g (est.)'],
+      ['Tomato puree', '65 g (est.)'],
+      ['Butter', '28 g (est.)'],
+      ['Cream', '25 g (est.)'],
+      ['Ginger & garlic', '12 g (est.)'],
+      ['Indian spices', '8 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 420, protein: 14.5, carbs: 36, fat: 24, satFat: 14.2, fibre: 7.4, sugar: 4.5, sodium: 690 }
+  },
+  {
+    id: 'dal-bukhara',
+    name: 'Dal Bukhara',
+    price: 449,
+    category: 'lentils',
+    popular: true,
+    signature: true,
+    description: 'Simmered black lentils enriched with butter and subtle smoky garlic spices.',
+    style: { gravy: '#4A1D11', gravyHi: '#7C321E', creamSwirl: true, garnish: 'ginger', chunks: 'lentils', bowl: 'copper' },
+    allergens: 'Contains Dairy (Butter, Cream).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Whole black urad dal', '125 g (est.)'],
+      ['Tomato puree', '60 g (est.)'],
+      ['Cultured butter', '30 g (est.)'],
+      ['Fresh dairy cream', '20 g (est.)'],
+      ['Roasted garlic & ginger', '14 g (est.)'],
+      ['Smoked whole spices', '7 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 435, protein: 15.2, carbs: 35, fat: 25.5, satFat: 15.0, fibre: 7.8, sugar: 4.0, sodium: 680 }
+  },
+  {
+    id: 'yellow-dal-tadka',
+    name: 'Yellow Dal Tadka',
+    price: 379,
+    category: 'lentils',
+    popular: false,
+    signature: false,
+    description: 'Mild yellow lentils tempered with ghee, garlic and spices.',
+    style: { gravy: '#D3931E', gravyHi: '#F1B942', creamSwirl: false, garnish: 'tadka', chunks: 'lentils', bowl: 'brass' },
+    allergens: 'Contains Dairy (Ghee).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Yellow lentils (toor & moong)', '115 g (est.)'],
+      ['Onions & tomatoes', '75 g (est.)'],
+      ['Desi ghee', '16 g (est.)'],
+      ['Garlic, cumin & dried red chilli', '10 g (est.)'],
+      ['Turmeric & coriander leaves', '6 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 315, protein: 14.8, carbs: 39, fat: 11.2, satFat: 6.2, fibre: 6.9, sugar: 3.2, sodium: 610 }
+  },
+  {
+    id: 'pindi-chole',
+    name: 'Pindi Chole',
+    price: 379,
+    category: 'lentils',
+    popular: true,
+    signature: false,
+    description: 'Rustic Punjabi chickpeas simmered with bold spices and a hint of tangy flavour.',
+    style: { gravy: '#42281A', gravyHi: '#6E462E', creamSwirl: false, garnish: 'ginger', chunks: 'chickpeas', bowl: 'ceramic' },
+    allergens: 'Prepared in a kitchen handling Dairy, Nuts & Gluten.',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Kabuli chickpeas', '150 g (est.)'],
+      ['Onion-tomato masala base', '75 g (est.)'],
+      ['Amla & amchoor infusion', '12 g (est.)'],
+      ['Anardana & Pindi spice blend', '14 g (est.)'],
+      ['Ginger juliennes & green chilli', '10 g (est.)'],
+      ['Cooking oil / ghee', '14 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 350, protein: 14.2, carbs: 46, fat: 12.0, satFat: 2.8, fibre: 9.8, sugar: 5.1, sodium: 660 }
+  },
+  {
+    id: 'mix-vegetable',
+    name: 'Mix Vegetable',
+    price: 449,
+    category: 'veg',
+    popular: false,
+    signature: false,
+    description: 'A vibrant blend of garden-fresh vegetables tossed in flavourful Indian spices.',
+    style: { gravy: '#A84B1D', gravyHi: '#D36D35', creamSwirl: false, garnish: 'coriander', chunks: 'mixedveg', bowl: 'brass' },
+    allergens: 'May contain trace Dairy & Cashew.',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Carrots, beans, peas & cauliflower', '175 g (est.)'],
+      ['Onion-tomato spiced gravy', '80 g (est.)'],
+      ['Ginger, garlic & green chilli', '12 g (est.)'],
+      ['Oil / butter', '14 g (est.)'],
+      ['Coriander & garam masala', '8 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 280, protein: 7.4, carbs: 29, fat: 14.8, satFat: 4.5, fibre: 6.4, sugar: 6.8, sodium: 590 }
+  },
+  {
+    id: 'kadhai-paneer',
+    name: 'Kadhai Paneer',
+    price: 499,
+    category: 'paneer',
+    popular: true,
+    signature: true,
+    description: 'Paneer cubes tossed with capsicum and onions in flavoured, spiced kadhai gravy.',
+    style: { gravy: '#B5381A', gravyHi: '#DE5B32', creamSwirl: false, garnish: 'coriander', chunks: 'kadhai-paneer', bowl: 'copper' },
+    allergens: 'Contains Dairy (Paneer, Butter/Cream).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Fresh paneer cubes', '120 g (est.)'],
+      ['Capsicum & onion petals', '65 g (est.)'],
+      ['Chunky tomato-onion kadhai base', '75 g (est.)'],
+      ['Crushed coriander seeds & red chilli', '9 g (est.)'],
+      ['Butter & cooking oil', '18 g (est.)'],
+      ['Ginger juliennes & kasuri methi', '8 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 455, protein: 21.0, carbs: 18, fat: 33.5, satFat: 16.5, fibre: 3.4, sugar: 5.8, sodium: 710 }
+  },
+  {
+    id: 'paneer-butter-masala',
+    name: 'Paneer Butter Masala',
+    price: 499,
+    category: 'paneer',
+    popular: true,
+    signature: true,
+    description: 'Creamy tomato-based curry with tender paneer and a hint of butter.',
+    style: { gravy: '#C84B1C', gravyHi: '#ED703A', creamSwirl: true, garnish: 'coriander', chunks: 'paneer', bowl: 'copper' },
+    allergens: 'Contains Dairy (Paneer, Butter, Cream) & Tree Nuts (Cashews).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Soft paneer cubes', '120 g (est.)'],
+      ['Ripe tomato makhani puree', '95 g (est.)'],
+      ['Cashew paste', '18 g (est.)'],
+      ['Butter', '24 g (est.)'],
+      ['Fresh cream', '22 g (est.)'],
+      ['Ginger, garlic, cardamom & kasuri methi', '10 g (est.)'],
+      ['Sugar & salt', '5 g (est.)']
+    ],
+    nutrition: { calories: 490, protein: 19.6, carbs: 21, fat: 36.8, satFat: 19.4, fibre: 2.6, sugar: 7.4, sodium: 720 }
+  },
+  {
+    id: 'paneer-lababdar',
+    name: 'Paneer Lababdar',
+    price: 499,
+    category: 'paneer',
+    popular: false,
+    signature: true,
+    description: 'Paneer cubes cooked with bell peppers in a luscious tomato-cashew gravy with rich spices.',
+    style: { gravy: '#C05121', gravyHi: '#E57A3D', creamSwirl: true, garnish: 'ginger', chunks: 'kadhai-paneer', bowl: 'copper' },
+    allergens: 'Contains Dairy (Paneer, Cream, Butter) & Tree Nuts (Cashews).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Fresh paneer cubes + grated paneer', '125 g (est.)'],
+      ['Bell peppers & onions', '45 g (est.)'],
+      ['Tomato-cashew lababdar gravy', '90 g (est.)'],
+      ['Butter & fresh cream', '24 g (est.)'],
+      ['Whole spices, ginger & kasuri methi', '10 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 478, protein: 20.4, carbs: 20, fat: 35.2, satFat: 17.8, fibre: 3.0, sugar: 6.5, sodium: 700 }
+  },
+  {
+    id: 'aachari-special-green-vegetable',
+    name: 'Aachari Special Green Vegetable',
+    price: 499,
+    category: 'veg',
+    popular: true,
+    signature: true,
+    description: 'A combination of exotic and seasonal mixed vegetables.',
+    style: { gravy: '#356629', gravyHi: '#518D3F', creamSwirl: true, garnish: 'coriander', chunks: 'greenveg', bowl: 'ceramic' },
+    allergens: 'Contains Dairy (Cream/Butter) & Mustard/Pickling spices; may contain Nuts.',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Exotic & seasonal green vegetables', '175 g (est.)'],
+      ['Spinach-herb & cashew emulsion', '75 g (est.)'],
+      ['Aachari spice tempering', '10 g (est.)'],
+      ['Butter & fresh cream', '20 g (est.)'],
+      ['Garlic, ginger & green chilli', '10 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 310, protein: 9.2, carbs: 24, fat: 19.6, satFat: 8.2, fibre: 6.8, sugar: 4.9, sodium: 640 }
+  },
+  {
+    id: 'palak-corn',
+    name: 'Palak Corn',
+    price: 449,
+    category: 'veg',
+    popular: false,
+    signature: false,
+    description: 'Tender spinach cooked with sweet corn in a mildly spiced, creamy gravy.',
+    style: { gravy: '#2E5E24', gravyHi: '#4B823B', creamSwirl: true, garnish: 'cream', chunks: 'corn', bowl: 'ceramic' },
+    allergens: 'Contains Dairy (Cream, Butter).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Blanched spinach puree', '150 g (est.)'],
+      ['Sweet corn kernels', '75 g (est.)'],
+      ['Onions & tomatoes', '35 g (est.)'],
+      ['Fresh cream & butter', '22 g (est.)'],
+      ['Garlic, cumin & mild spices', '10 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 295, protein: 8.8, carbs: 26, fat: 17.5, satFat: 9.4, fibre: 5.6, sugar: 4.8, sodium: 570 }
+  },
+  {
+    id: 'adraki-aloo-gobhi',
+    name: 'Adraki Aloo Gobhi',
+    price: 449,
+    category: 'veg',
+    popular: false,
+    signature: false,
+    description: 'Potatoes and cauliflower cooked with aromatic spices and a punch of ginger.',
+    style: { gravy: '#C57B24', gravyHi: '#E09D3E', creamSwirl: false, garnish: 'ginger', chunks: 'aloogobhi', bowl: 'brass' },
+    allergens: 'Prepared in a kitchen handling Dairy & Nuts.',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Cauliflower florets', '125 g (est.)'],
+      ['Diced potatoes', '95 g (est.)'],
+      ['Tomatoes & onions', '45 g (est.)'],
+      ['Fresh ginger juliennes & paste', '16 g (est.)'],
+      ['Turmeric, cumin & coriander', '9 g (est.)'],
+      ['Cooking oil / ghee', '14 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 270, protein: 6.4, carbs: 35, fat: 11.8, satFat: 2.5, fibre: 5.8, sugar: 4.2, sodium: 560 }
+  },
+  {
+    id: 'mattar-methi-malai',
+    name: 'Mattar Methi Malai',
+    price: 449,
+    category: 'veg',
+    popular: false,
+    signature: false,
+    description: 'Green peas and fenugreek leaves cooked in a rich, creamy gravy with mild spices.',
+    style: { gravy: '#D9CBA8', gravyHi: '#EFE5CB', creamSwirl: true, garnish: 'methi', chunks: 'peas', bowl: 'ceramic' },
+    allergens: 'Contains Dairy (Cream) & Tree Nuts (Cashews).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Green peas', '95 g (est.)'],
+      ['Fenugreek (methi) leaves', '35 g (est.)'],
+      ['Cashew-onion white gravy', '95 g (est.)'],
+      ['Fresh malai cream & butter', '40 g (est.)'],
+      ['Cardamom, white pepper & ginger', '8 g (est.)'],
+      ['Sugar & salt', '5 g (est.)']
+    ],
+    nutrition: { calories: 410, protein: 10.6, carbs: 25, fat: 29.8, satFat: 15.2, fibre: 5.2, sugar: 5.9, sodium: 580 }
+  },
+  {
+    id: 'mushroom-dhingri-masala',
+    name: 'Mushroom Dhingri Masala',
+    price: 499,
+    category: 'veg',
+    popular: false,
+    signature: true,
+    description: 'Juicy mushrooms simmered in spiced onion-tomato gravy for a rich, earthy delight.',
+    style: { gravy: '#7E351B', gravyHi: '#A84E2C', creamSwirl: false, garnish: 'coriander', chunks: 'mushroom', bowl: 'copper' },
+    allergens: 'Contains Dairy (Butter/Cream); may contain trace Nuts.',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Button mushrooms', '145 g (est.)'],
+      ['Spiced onion-tomato gravy', '95 g (est.)'],
+      ['Green peas', '15 g (est.)'],
+      ['Butter & cooking oil', '18 g (est.)'],
+      ['Ginger-garlic & garam masala', '12 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 265, protein: 9.6, carbs: 17, fat: 17.8, satFat: 6.8, fibre: 3.9, sugar: 4.8, sodium: 630 }
+  },
+  {
+    id: 'mushroom-taka-tak',
+    name: 'Mushroom Taka Tak',
+    price: 449,
+    category: 'veg',
+    popular: false,
+    signature: false,
+    description: 'Spicy, tangy mushrooms tossed on a hot griddle with bold Indian spices.',
+    style: { gravy: '#8F2D18', gravyHi: '#BC4426', creamSwirl: false, garnish: 'tadka', chunks: 'mushroom', bowl: 'brass' },
+    allergens: 'Contains Dairy (Butter).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Sliced mushrooms', '150 g (est.)'],
+      ['Onions, tomatoes & capsicum', '85 g (est.)'],
+      ['Bold tawa Indian spices', '14 g (est.)'],
+      ['Butter & oil', '16 g (est.)'],
+      ['Ginger, green chillies & lemon', '12 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 255, protein: 9.2, carbs: 16, fat: 16.9, satFat: 5.9, fibre: 3.8, sugar: 4.6, sodium: 675 }
+  },
+  {
+    id: 'mughlai-paneer',
+    name: 'Mughlai Paneer',
+    price: 499,
+    category: 'paneer',
+    popular: false,
+    signature: true,
+    description: 'Paneer cubes in a rich, creamy Mughlai-style gravy with aromatic spices and nuts.',
+    style: { gravy: '#D7A35A', gravyHi: '#EFC67F', creamSwirl: true, garnish: 'nuts', chunks: 'paneer', bowl: 'copper' },
+    allergens: 'Contains Dairy (Paneer, Cream, Ghee) & Tree Nuts (Cashews, Almonds).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Fresh paneer cubes', '120 g (est.)'],
+      ['Cashew & almond paste', '28 g (est.)'],
+      ['Onion & yoghurt Mughlai gravy', '80 g (est.)'],
+      ['Fresh cream & ghee', '28 g (est.)'],
+      ['Aromatic whole spices & saffron', '6 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 515, protein: 20.5, carbs: 19, fat: 40.2, satFat: 18.6, fibre: 2.5, sugar: 4.9, sodium: 660 }
+  },
+  {
+    id: 'palak-paneer',
+    name: 'Palak Paneer',
+    price: 499,
+    category: 'paneer',
+    popular: true,
+    signature: true,
+    description: 'Soft paneer cubes cooked in a smooth, spiced spinach gravy.',
+    style: { gravy: '#265320', gravyHi: '#3E7834', creamSwirl: true, garnish: 'ginger', chunks: 'paneer', bowl: 'copper' },
+    allergens: 'Contains Dairy (Paneer, Butter, Cream).',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Smooth spinach puree', '140 g (est.)'],
+      ['Soft paneer cubes', '115 g (est.)'],
+      ['Onions & tomatoes', '30 g (est.)'],
+      ['Butter & cream', '20 g (est.)'],
+      ['Garlic, cumin & kasuri methi', '11 g (est.)'],
+      ['Salt', '3 g (est.)']
+    ],
+    nutrition: { calories: 385, protein: 19.8, carbs: 13, fat: 28.4, satFat: 15.1, fibre: 4.4, sugar: 2.6, sodium: 635 }
+  },
+  {
+    id: 'malai-kofta',
+    name: 'Malai Kofta',
+    price: 499,
+    category: 'paneer',
+    popular: true,
+    signature: true,
+    description: 'Rich and creamy curry with soft paneer-potato dumplings simmered in luscious, mildly spiced gravy.',
+    style: { gravy: '#D78A38', gravyHi: '#EEB060', creamSwirl: true, garnish: 'nuts', chunks: 'kofta', bowl: 'copper' },
+    allergens: 'Contains Dairy (Paneer, Cream, Butter), Tree Nuts (Cashews, Raisins) & Gluten.',
+    serving: '300 g (1 Bowl, Estimated)',
+    ingredients: [
+      ['Paneer-potato kofta dumplings', '125 g (est.)'],
+      ['Cashew-tomato creamy gravy', '105 g (est.)'],
+      ['Fresh cream & butter', '28 g (est.)'],
+      ['Flour binder, raisins & nuts', '18 g (est.)'],
+      ['Cardamom, cinnamon & kasuri methi', '7 g (est.)'],
+      ['Salt & sugar', '5 g (est.)']
+    ],
+    nutrition: { calories: 525, protein: 15.6, carbs: 34, fat: 36.5, satFat: 17.5, fibre: 3.1, sugar: 7.2, sodium: 695 }
+  }
+];
+
+export function loadAdminOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(ADMIN_STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export function getMergedDishes() {
+  const overrides = loadAdminOverrides();
+  return BASE_DISHES.map((dish) =>
+    overrides[dish.id] ? { ...dish, ...overrides[dish.id], verified: true } : { ...dish, verified: false }
+  );
+}
+```
+
+### `src/three/dishModelBuilder.js`
+```js
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
+
+function createGravyTexture(dish) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
+  grad.addColorStop(0, dish.style.gravyHi);
+  grad.addColorStop(0.75, dish.style.gravy);
+  grad.addColorStop(1, '#2B140C');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  let seed = dish.id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < 650; i++) {
+    const x = rand() * 512;
+    const y = rand() * 512;
+    const r = 1 + rand() * 5;
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255, 220, 140, 0.14)' : 'rgba(30, 12, 5, 0.2)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let i = 0; i < 42; i++) {
+    const angle = rand() * Math.PI * 2;
+    const dist = 70 + rand() * 165;
+    ctx.fillStyle = 'rgba(235, 165, 55, 0.38)';
+    ctx.beginPath();
+    ctx.arc(256 + Math.cos(angle) * dist, 256 + Math.sin(angle) * dist, 2 + rand() * 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (dish.style.creamSwirl) {
+    ctx.strokeStyle = 'rgba(255, 248, 232, 0.78)';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let t = 0; t < Math.PI * 3.4; t += 0.1) {
+      const r = 14 + t * 14;
+      const x = 256 + Math.cos(t) * r;
+      const y = 256 + Math.sin(t) * r;
+      if (t === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 95; i++) {
+    const angle = rand() * Math.PI * 2;
+    const dist = rand() * 210;
+    ctx.fillStyle = rand() > 0.35 ? 'rgba(34, 65, 22, 0.55)' : 'rgba(155, 32, 18, 0.6)';
+    ctx.fillRect(256 + Math.cos(angle) * dist, 256 + Math.sin(angle) * dist, 3, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildBowlMaterial(type) {
+  if (type === 'copper') {
+    return new THREE.MeshStandardMaterial({ color: 0xb86b35, metalness: 0.82, roughness: 0.28 });
+  }
+  if (type === 'brass') {
+    return new THREE.MeshStandardMaterial({ color: 0xc99c3c, metalness: 0.85, roughness: 0.24 });
+  }
+  return new THREE.MeshStandardMaterial({ color: 0x173a2c, metalness: 0.18, roughness: 0.22 });
+}
+
+export function createDish3DGroup(dish) {
+  const root = new THREE.Group();
+  root.name = dish.name;
+
+  const bowlPoints = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.62, 0.0),
+    new THREE.Vector2(0.95, 0.24),
+    new THREE.Vector2(1.12, 0.62),
+    new THREE.Vector2(1.06, 0.82),
+    new THREE.Vector2(1.14, 0.86),
+    new THREE.Vector2(1.04, 0.88),
+    new THREE.Vector2(0.97, 0.6),
+    new THREE.Vector2(0.65, 0.12),
+    new THREE.Vector2(0.0, 0.08)
+  ];
+  const bowlMesh = new THREE.Mesh(new THREE.LatheGeometry(bowlPoints, 48), buildBowlMaterial(dish.style.bowl));
+  bowlMesh.castShadow = true;
+  bowlMesh.receiveShadow = true;
+  root.add(bowlMesh);
+
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0xe3be6d, metalness: 0.9, roughness: 0.2 });
+  const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(1.09, 0.025, 16, 48), rimMat);
+  rimMesh.rotation.x = Math.PI / 2;
+  rimMesh.position.y = 0.86;
+  root.add(rimMesh);
+
+  const handleGeo = new THREE.TorusGeometry(0.18, 0.032, 12, 24, Math.PI * 1.1);
+  [-1, 1].forEach((side) => {
+    const h = new THREE.Mesh(handleGeo, rimMat);
+    h.position.set(side * 1.12, 0.72, 0);
+    h.rotation.z = side * -0.45;
+    h.rotation.y = side > 0 ? 0 : Math.PI;
+    h.castShadow = true;
+    root.add(h);
+  });
+
+  const gravyMat = new THREE.MeshPhysicalMaterial({
+    map: createGravyTexture(dish),
+    roughness: 0.22,
+    metalness: 0.02,
+    clearcoat: 0.75,
+    clearcoatRoughness: 0.18
+  });
+  const gravyMesh = new THREE.Mesh(new THREE.CircleGeometry(1.02, 48), gravyMat);
+  gravyMesh.rotation.x = -Math.PI / 2;
+  gravyMesh.position.y = 0.74;
+  gravyMesh.receiveShadow = true;
+  root.add(gravyMesh);
+
+  let seed = dish.id.split('').reduce((a, c) => a + c.charCodeAt(0) * 13, 17);
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  const chunkType = dish.style.chunks;
+  if (chunkType === 'paneer' || chunkType === 'kadhai-paneer') {
+    const paneerMat = new THREE.MeshStandardMaterial({ color: 0xf7efe0, roughness: 0.55 });
+    const searMat = new THREE.MeshStandardMaterial({ color: 0xd99b4e, roughness: 0.6 });
+    for (let i = 0; i < 11; i++) {
+      const angle = rand() * Math.PI * 2;
+      const dist = rand() * 0.72;
+      const cube = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18 + rand() * 0.06, 0.13, 0.18 + rand() * 0.06),
+        i % 3 === 0 ? searMat : paneerMat
+      );
+      cube.position.set(Math.cos(angle) * dist, 0.76, Math.sin(angle) * dist);
+      cube.rotation.set(rand() * 0.35, rand() * Math.PI, rand() * 0.35);
+      cube.castShadow = true;
+      root.add(cube);
+    }
+    if (chunkType === 'kadhai-paneer') {
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x3a7d2c, roughness: 0.45 });
+      const onionMat = new THREE.MeshStandardMaterial({ color: 0xc27ba0, roughness: 0.5 });
+      for (let i = 0; i < 10; i++) {
+        const angle = rand() * Math.PI * 2;
+        const dist = 0.1 + rand() * 0.72;
+        const veg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.12), i % 2 === 0 ? capMat : onionMat);
+        veg.position.set(Math.cos(angle) * dist, 0.755, Math.sin(angle) * dist);
+        veg.rotation.set(rand() * 0.4, rand() * Math.PI, rand() * 0.4);
+        root.add(veg);
+      }
+    }
+  } else if (chunkType === 'kofta') {
+    const koftaMat = new THREE.MeshStandardMaterial({ color: 0xb97732, roughness: 0.65 });
+    [0, 1.55, 3.1, 4.65].forEach((a) => {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18), koftaMat);
+      ball.scale.set(1.1, 0.85, 1.0);
+      ball.position.set(Math.cos(a) * 0.42, 0.77, Math.sin(a) * 0.42);
+      ball.castShadow = true;
+      root.add(ball);
+    });
+  } else if (chunkType === 'lentils' || chunkType === 'chickpeas') {
+    const grainMat = new THREE.MeshStandardMaterial({
+      color: chunkType === 'chickpeas' ? 0x9b6b3a : 0x2c160e,
+      roughness: 0.5
+    });
+    const count = chunkType === 'chickpeas' ? 28 : 44;
+    const size = chunkType === 'chickpeas' ? 0.075 : 0.042;
+    for (let i = 0; i < count; i++) {
+      const angle = rand() * Math.PI * 2;
+      const dist = rand() * 0.85;
+      const g = new THREE.Mesh(new THREE.SphereGeometry(size, 10, 8), grainMat);
+      g.scale.set(1.15, 0.7, 1);
+      g.position.set(Math.cos(angle) * dist, 0.745, Math.sin(angle) * dist);
+      root.add(g);
+    }
+  } else if (chunkType === 'mushroom') {
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x9c7b60, roughness: 0.55 });
+    for (let i = 0; i < 12; i++) {
+      const angle = rand() * Math.PI * 2;
+      const dist = rand() * 0.74;
+      const slice = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 14), capMat);
+      slice.position.set(Math.cos(angle) * dist, 0.76, Math.sin(angle) * dist);
+      slice.rotation.set(rand() * 0.45, rand() * Math.PI, rand() * 0.45);
+      slice.castShadow = true;
+      root.add(slice);
+    }
+  } else if (chunkType === 'corn' || chunkType === 'peas') {
+    const kMat = new THREE.MeshStandardMaterial({
+      color: chunkType === 'corn' ? 0xf2c230 : 0x4ca638,
+      roughness: 0.35
+    });
+    for (let i = 0; i < 36; i++) {
+      const angle = rand() * Math.PI * 2;
+      const dist = rand() * 0.82;
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), kMat);
+      k.position.set(Math.cos(angle) * dist, 0.75, Math.sin(angle) * dist);
+      root.add(k);
+    }
+  } else {
+    const palette =
+      chunkType === 'aloogobhi'
+        ? [0xebd89e, 0xd8a84e, 0xc77e2a]
+        : chunkType === 'greenveg'
+          ? [0x2e6f28, 0x4ea33e, 0x76b852]
+          : [0xd96b27, 0x3b8a34, 0xe8b948];
+    for (let i = 0; i < 18; i++) {
+      const angle = rand() * Math.PI * 2;
+      const dist = rand() * 0.76;
+      const piece = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.1 + rand() * 0.04, 0),
+        new THREE.MeshStandardMaterial({ color: palette[i % palette.length], roughness: 0.55 })
+      );
+      piece.position.set(Math.cos(angle) * dist, 0.76, Math.sin(angle) * dist);
+      piece.rotation.set(rand(), rand(), rand());
+      piece.castShadow = true;
+      root.add(piece);
+    }
+  }
+
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b8e2f, roughness: 0.5, side: THREE.DoubleSide });
+  for (let i = 0; i < 9; i++) {
+    const angle = rand() * Math.PI * 2;
+    const dist = rand() * 0.45;
+    const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.055, 6), leafMat);
+    leaf.rotation.x = -Math.PI / 2 + (rand() - 0.5) * 0.4;
+    leaf.rotation.z = rand() * Math.PI;
+    leaf.position.set(Math.cos(angle) * dist, 0.82, Math.sin(angle) * dist);
+    root.add(leaf);
+  }
+
+  if (dish.style.garnish === 'ginger' || dish.style.garnish === 'tadka') {
+    const stripMat = new THREE.MeshStandardMaterial({
+      color: dish.style.garnish === 'tadka' ? 0xb52414 : 0xebd184,
+      roughness: 0.45
+    });
+    for (let i = 0; i < 7; i++) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.018, 0.025), stripMat);
+      strip.position.set((rand() - 0.5) * 0.6, 0.83, (rand() - 0.5) * 0.6);
+      strip.rotation.y = rand() * Math.PI;
+      root.add(strip);
+    }
+  }
+
+  if (dish.style.garnish === 'nuts') {
+    const nutMat = new THREE.MeshStandardMaterial({ color: 0xf4dfba, roughness: 0.4 });
+    for (let i = 0; i < 6; i++) {
+      const nut = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), nutMat);
+      nut.scale.set(1.6, 0.6, 0.9);
+      nut.position.set((rand() - 0.5) * 0.65, 0.81, (rand() - 0.5) * 0.65);
+      nut.rotation.y = rand() * Math.PI;
+      root.add(nut);
+    }
+  }
+
+  return root;
+}
+
+export function generateDishSnapshots(dishes) {
+  const map = {};
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(420, 300);
+  renderer.shadowMap.enabled = true;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(36, 420 / 300, 0.1, 20);
+  camera.position.set(0, 2.25, 2.75);
+  camera.lookAt(0, 0.45, 0);
+
+  scene.add(new THREE.AmbientLight(0xfff5e4, 1.3));
+  const key = new THREE.DirectionalLight(0xffe7c2, 2.4);
+  key.position.set(3, 5, 3);
+  key.castShadow = true;
+  scene.add(key);
+
+  const rim = new THREE.DirectionalLight(0xe5c16e, 1.0);
+  rim.position.set(-3, 2.5, -2.5);
+  scene.add(rim);
+
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(2.2, 32), new THREE.ShadowMaterial({ opacity: 0.35 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  dishes.forEach((dish) => {
+    const bowl = createDish3DGroup(dish);
+    bowl.rotation.y = 0.55;
+    scene.add(bowl);
+    renderer.render(scene, camera);
+    map[dish.id] = renderer.domElement.toDataURL('image/webp', 0.88);
+    scene.remove(bowl);
+  });
+
+  renderer.dispose();
+  return map;
+}
+
+export function exportDishToGLB(dish) {
+  return new Promise((resolve, reject) => {
+    const exporter = new GLTFExporter();
+    const group = createDish3DGroup(dish);
+    group.scale.setScalar(0.11); // ~22cm physical table scale
+    exporter.parse(
+      group,
+      (result) => {
+        const blob = new Blob([result], { type: 'model/gltf-binary' });
+        resolve(URL.createObjectURL(blob));
+      },
+      (err) => reject(err),
+      { binary: true }
+    );
+  });
+}
+```
+
+---
+
+## 4. React Components
+
+### `src/components/DishStage3D.jsx`
+```jsx
+import React, { useEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { createDish3DGroup } from '../three/dishModelBuilder';
+
+export default function DishStage3D({ dish, angleMode = 'dining', autoRotate = true, autoRotateSpeed = 0.8 }) {
+  const canvasRef = useRef(null);
+  const stageRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 30);
+    camera.position.set(0, 2.35, 3.05);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 0.45, 0);
+    controls.minDistance = 1.75;
+    controls.maxDistance = 4.8;
+    controls.maxPolarAngle = Math.PI / 2.15;
+    controls.enablePan = false;
+    controls.autoRotate = autoRotate;
+    controls.autoRotateSpeed = autoRotateSpeed;
+
+    scene.add(new THREE.HemisphereLight(0xfff8eb, 0x1e3528, 1.35));
+    const key = new THREE.DirectionalLight(0xffe6bd, 2.6);
+    key.position.set(3.2, 5.5, 3.2);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    scene.add(key);
+
+    const fill = new THREE.DirectionalLight(0xd2e8dc, 0.85);
+    fill.position.set(-3.5, 2.2, -2);
+    scene.add(fill);
+
+    const platter = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.55, 1.62, 0.06, 48),
+      new THREE.MeshStandardMaterial({ color: 0x122b20, roughness: 0.45, metalness: 0.15 })
+    );
+    platter.position.y = -0.03;
+    platter.receiveShadow = true;
+    scene.add(platter);
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const w = parent.clientWidth;
+      const h = parent.clientHeight;
+      if (w > 0 && h > 0) {
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+    };
+
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas.parentElement);
+    resize();
+
+    let rafId = 0;
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    tick();
+
+    stageRef.current = { scene, camera, controls, currentBowl: null };
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+      controls.dispose();
+      renderer.dispose();
+      stageRef.current = null;
+    };
+  }, [autoRotate, autoRotateSpeed]);
+
+  useEffect(() => {
+    const st = stageRef.current;
+    if (!st || !dish) return;
+    if (st.currentBowl) st.scene.remove(st.currentBowl);
+    st.currentBowl = createDish3DGroup(dish);
+    st.scene.add(st.currentBowl);
+  }, [dish]);
+
+  useEffect(() => {
+    const st = stageRef.current;
+    if (!st) return;
+    if (angleMode === 'top') st.camera.position.set(0, 3.6, 0.45);
+    else if (angleMode === 'side') st.camera.position.set(0, 1.15, 3.35);
+    else st.camera.position.set(0, 2.35, 3.05);
+    st.controls.update();
+  }, [angleMode]);
+
+  return <canvas ref={canvasRef} className="stage-canvas" aria-label={`Interactive 3D view of ${dish?.name}`} />;
+}
+```
+
+### `src/components/Navbar.jsx`
+```jsx
+import React, { useEffect, useState } from 'react';
+
+export default function Navbar({ onQuickAR }) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <header className={`navbar ${scrolled ? 'scrolled' : ''}`}>
+      <div className="nav-inner">
+        <a href="#top" className="brand-mark">
+          <div className="brand-crest">AS</div>
+          <div className="brand-text">
+            <strong>AACHARI SPOON</strong>
+            <span>Experience Every Dish Before You Taste It</span>
+          </div>
+        </a>
+        <nav className="nav-links" aria-label="Primary Navigation">
+          <a href="#popular">Popular</a>
+          <a href="#menu">Signature Mains</a>
+          <a href="#recent">Recently Viewed</a>
+        </nav>
+        <button type="button" className="nav-cta" onClick={onQuickAR}>
+          <span>View Table AR</span>
+        </button>
+      </div>
+    </header>
+  );
+}
+```
+
+### `src/components/Hero.jsx`
+```jsx
+import React, { useEffect, useState } from 'react';
+import DishStage3D from './DishStage3D';
+
+export default function Hero({ dishes, onOpenAR }) {
+  const featuredIds = ['dal-makhani', 'paneer-butter-masala', 'palak-paneer'];
+  const featuredDishes = featuredIds
+    .map((id) => dishes.find((d) => d.id === id))
+    .filter(Boolean);
+
+  const [selected, setSelected] = useState(featuredDishes[0] || dishes[0]);
+  const [scrollY, setScrollY] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY < 900) setScrollY(window.scrollY);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <section className="hero" id="top">
+      <div
+        className="hero-mandala"
+        style={{ transform: `translateY(calc(-50% + ${scrollY * 0.14}px)) rotate(${scrollY * 0.03}deg)` }}
+      />
+      <div className="hero-grid">
+        <div>
+          <div className="hero-pill">Interactive 3D &amp; WebXR Dining Experience</div>
+          <h1 className="hero-title">AACHARI SPOON</h1>
+          <p className="hero-subtitle">“Discover. Explore. Experience.”</p>
+          <p className="hero-tagline">
+            Experience Every Dish Before You Taste It. Inspect every slow-simmered curry in realistic 360° 3D, review ingredients and nutrition per serving, and place your dish directly onto your dining table using AR.
+          </p>
+          <div className="hero-actions">
+            <a href="#menu" className="btn btn-gold">Explore Our Menu</a>
+            <button type="button" className="btn btn-glass" onClick={() => onOpenAR(selected)}>
+              Experience Food in AR
+            </button>
+          </div>
+          <div className="hero-stats">
+            <div className="hero-stat">
+              <strong>17</strong>
+              <span>Chef's Signature Mains</span>
+            </div>
+            <div className="hero-stat">
+              <strong>360° 3D</strong>
+              <span>Interactive Serving Bowls</span>
+            </div>
+            <div className="hero-stat">
+              <strong>Live AR</strong>
+              <span>Camera &amp; WebXR Placement</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="hero-stage">
+          <DishStage3D dish={selected} autoRotate={true} autoRotateSpeed={0.9} />
+          <div className="stage-badge">
+            <span className="pulse-dot" />
+            <span>Live Interactive 3D • Drag to Rotate</span>
+          </div>
+          <div className="stage-dish-switcher">
+            <div>
+              <small>Featured 3D Bowl</small>
+              <strong>{selected.name} — ₹{selected.price}</strong>
+            </div>
+            <div className="hero-mini-pills">
+              {featuredDishes.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={`hero-mini-pill ${selected.id === d.id ? 'active' : ''}`}
+                  onClick={() => setSelected(d)}
+                >
+                  {d.name.replace('Paneer Butter Masala', 'Butter Paneer')}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+```
+
+### `src/components/SearchAndFilter.jsx`
+```jsx
+import React, { useState } from 'react';
+
+const CATEGORIES = [
+  { key: 'all', label: 'All Mains (17)' },
+  { key: 'lentils', label: 'Lentils & Chole' },
+  { key: 'paneer', label: 'Paneer Specials' },
+  { key: 'veg', label: 'Garden & Mushrooms' },
+  { key: 'signature', label: "Chef's Signature" }
+];
+
+export default function SearchAndFilter({
+  searchInputRef,
+  searchQuery,
+  setSearchQuery,
+  activeCategory,
+  setActiveCategory,
+  sortMode,
+  setSortMode,
+  dishes,
+  onSelectDish
+}) {
+  const [focused, setFocused] = useState(false);
+
+  const q = searchQuery.trim().toLowerCase();
+  const suggestions = q
+    ? dishes.filter((d) => d.name.toLowerCase().includes(q)).slice(0, 6)
+    : [];
+
+  return (
+    <div className="menu-controls reveal in-view">
+      <div className="search-row">
+        <div className="search-box">
+          <svg className="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <label htmlFor="dishSearch" className="sr-only">Search your favourite dish</label>
+          <input
+            ref={searchInputRef}
+            id="dishSearch"
+            className="search-input"
+            type="search"
+            autoComplete="off"
+            placeholder="Search your favourite dish…"
+            value={searchQuery}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setTimeout(() => setFocused(false), 160)}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="clear-search-btn"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              }}
+            >
+              ✕
+            </button>
+          )}
+          {focused && q && (
+            <div className="search-suggestions" role="listbox">
+              {suggestions.length ? (
+                suggestions.map((d) => (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className="suggestion-item"
+                    onMouseDown={() => {
+                      setSearchQuery(d.name);
+                      setFocused(false);
+                      onSelectDish(d);
+                    }}
+                  >
+                    <strong>{d.name}</strong>
+                    <span>₹{d.price} • Open 3D</span>
+                  </button>
+                ))
+              ) : (
+                <div className="suggestion-item" style={{ cursor: 'default' }}>
+                  <span>No matching dish for "{searchQuery}"</span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <label htmlFor="sortSelect" className="sr-only">Sort dishes</label>
+        <select
+          id="sortSelect"
+          className="sort-select"
+          value={sortMode}
+          onChange={(e) => setSortMode(e.target.value)}
+        >
+          <option value="featured">Sort: Chef's Order</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name-asc">Name: A to Z</option>
+        </select>
+      </div>
+
+      <div className="filter-row">
+        <div className="filter-pills">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.key}
+              type="button"
+              className={`filter-pill ${activeCategory === cat.key ? 'active' : ''}`}
+              onClick={() => setActiveCategory(cat.key)}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
+        <div className="veg-indicator">
+          <span className="veg-dot-box" aria-hidden="true" />
+          <span>100% Vegetarian Mains</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+### `src/components/DishCard.jsx`
+```jsx
+import React from 'react';
+
+export default function DishCard({ dish, thumbnail, onOpenDetail, onOpenAR }) {
+  return (
+    <article className="dish-card reveal in-view">
+      <div
+        className="dish-media"
+        onClick={() => onOpenDetail(dish)}
+        onKeyDown={(e) => e.key === 'Enter' && onOpenDetail(dish)}
+        role="button"
+        tabIndex={0}
+        aria-label={`View ${dish.name} in 3D`}
+      >
+        <img src={thumbnail} alt={`${dish.name} 3D curry bowl`} loading="lazy" />
+        <div className="dish-badges">
+          <span className="badge badge-sig">{dish.signature ? "Chef's Signature" : 'Vegetarian'}</span>
+          <span className="badge badge-3d">360° 3D</span>
+        </div>
+      </div>
+      <div className="dish-body">
+        <div className="dish-top">
+          <h3 className="dish-name">{dish.name}</h3>
+          <div className="dish-price">₹{dish.price}</div>
+        </div>
+        <p className="dish-desc">{dish.description}</p>
+        <div className="dish-meta">
+          <span>~{dish.nutrition.calories} kcal ({dish.verified ? 'verified' : 'est.'})</span>
+          <span>Protein {dish.nutrition.protein}g</span>
+          <span>300g Bowl</span>
+        </div>
+        <div className="dish-actions">
+          <button type="button" className="btn-card-3d" onClick={() => onOpenDetail(dish)}>
+            Explore 3D &amp; Nutrition
+          </button>
+          <button type="button" className="btn-card-ar" onClick={() => onOpenAR(dish)}>
+            AR
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+```
+
+### `src/components/DishDetailModal.jsx`
+```jsx
+import React, { useState } from 'react';
+import DishStage3D from './DishStage3D';
+
+export default function DishDetailModal({
+  dish,
+  allDishes,
+  snapshots,
+  onClose,
+  onSelectDish,
+  onOpenAR,
+  onOpenAdmin
+}) {
+  const [angleMode, setAngleMode] = useState('dining');
+
+  if (!dish) return null;
+
+  const n = dish.nutrition;
+  const nutritionRows = [
+    ['Calories', `${n.calories} kcal`, Math.min((n.calories / 750) * 100, 100)],
+    ['Protein', `${n.protein} g`, Math.min((n.protein / 35) * 100, 100)],
+    ['Carbohydrates', `${n.carbs} g`, Math.min((n.carbs / 70) * 100, 100)],
+    ['Total Fat', `${n.fat} g`, Math.min((n.fat / 50) * 100, 100)],
+    ['Saturated Fat', `${n.satFat} g`, Math.min((n.satFat / 25) * 100, 100)],
+    ['Dietary Fibre', `${n.fibre} g`, Math.min((n.fibre / 15) * 100, 100)],
+    ['Sugar', `${n.sugar} g`, Math.min((n.sugar / 20) * 100, 100)],
+    ['Sodium', `${n.sodium} mg`, Math.min((n.sodium / 1500) * 100, 100)]
+  ];
+
+  const recommendations = allDishes
+    .filter((d) => d.id !== dish.id && (d.category === dish.category || d.signature))
+    .slice(0, 4);
+
+  return (
+    <div className="detail-overlay" role="dialog" aria-modal="true" aria-labelledby="detailDishTitle">
+      <div className="detail-shell">
+        <div className="detail-topbar">
+          <button type="button" className="btn-back" onClick={onClose}>
+            ← Back to Menu
+          </button>
+          <div style={{ fontSize: '0.8rem', color: 'var(--gold-light)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            Interactive Procedural 3D Model (PBR)
+          </div>
+          <button type="button" className="btn-back" onClick={onOpenAdmin}>
+            Admin: Update Nutrition
+          </button>
+        </div>
+
+        <div className="detail-main">
+          <div className="detail-3d-pane">
+            <div className="detail-3d-wrap">
+              <DishStage3D dish={dish} angleMode={angleMode} autoRotate={true} autoRotateSpeed={0.45} />
+              <div className="stage-badge">
+                <span className="pulse-dot" />
+                <span>Drag to Rotate 360° • Scroll/Pinch to Zoom</span>
+              </div>
+            </div>
+            <div className="detail-3d-controls">
+              <div className="angle-btns">
+                {[
+                  ['dining', '45° Dining View'],
+                  ['top', 'Top Garnish View'],
+                  ['side', 'Low Bowl Profile']
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`angle-btn ${angleMode === key ? 'active' : ''}`}
+                    onClick={() => setAngleMode(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <span style={{ fontSize: '0.75rem', color: 'rgba(250,245,235,0.72)' }}>
+                True WebGL 3D Mesh + Textures
+              </span>
+            </div>
+          </div>
+
+          <div className="detail-info-pane">
+            <div>
+              <div className="detail-title-row">
+                <h2 id="detailDishTitle">{dish.name}</h2>
+                <div className="detail-price">₹{dish.price}</div>
+              </div>
+              <p style={{ marginTop: 10, color: 'var(--muted)', lineHeight: 1.6 }}>{dish.description}</p>
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: '0.82rem' }}>
+              <span style={{ background: 'var(--cream-deep)', padding: '6px 12px', borderRadius: 999 }}>
+                Serving Size: <strong>{dish.serving}</strong>
+              </span>
+              <span style={{ background: 'rgba(30,126,52,0.1)', color: '#16652A', padding: '6px 12px', borderRadius: 999, fontWeight: 600 }}>
+                Vegetarian
+              </span>
+            </div>
+
+            <div className="allergen-box">
+              <strong>Allergen Advisory:</strong> {dish.allergens}
+            </div>
+
+            <button type="button" className="btn-ar-primary" onClick={() => onOpenAR(dish)}>
+              VIEW ON YOUR TABLE – AR
+            </button>
+
+            <p style={{ fontSize: '0.78rem', color: 'var(--muted)', lineHeight: 1.5 }}>
+              Notice: Ingredient weights and nutritional data below are clearly marked either as kitchen-verified or estimated for an assumed 300 g standard serving. Please inform the server of any allergies before ordering.
+            </p>
+          </div>
+        </div>
+
+        <div className="detail-lower">
+          <div className="panel-card">
+            <div className="panel-head">
+              <h3>Ingredients &amp; Portion</h3>
+              <span className={`estimate-badge ${dish.verified ? 'verified' : ''}`}>
+                {dish.verified ? 'Verified by Kitchen' : 'Estimated (Assumed 300 g Serving)'}
+              </span>
+            </div>
+            <ul className="ingredients-list">
+              {dish.ingredients.map(([name, qty], i) => (
+                <li key={i}>
+                  <strong>{name}</strong>
+                  <span>{qty}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="panel-card">
+            <div className="panel-head">
+              <h3>Nutritional Information</h3>
+              <span className={`estimate-badge ${dish.verified ? 'verified' : ''}`}>
+                {dish.verified ? 'Verified Per Serving' : 'Estimated Per Serving'}
+              </span>
+            </div>
+            <div className="nutrition-grid">
+              {nutritionRows.map(([label, val, pct]) => (
+                <div className="nutri-item" key={label}>
+                  <div className="nutri-row">
+                    <span>{label}</span>
+                    <strong>{val}</strong>
+                  </div>
+                  <div className="nutri-bar">
+                    <div className="nutri-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="recs-strip">
+          <div className="panel-head" style={{ marginBottom: 14 }}>
+            <h3>Recommended Pairings from Chef's Mains</h3>
+          </div>
+          <div className="rail">
+            {recommendations.map((rec) => (
+              <button
+                key={rec.id}
+                type="button"
+                className="rail-card"
+                onClick={() => onSelectDish(rec)}
+              >
+                <img className="rail-thumb" src={snapshots[rec.id]} alt={rec.name} />
+                <div>
+                  <h4>{rec.name}</h4>
+                  <span>₹{rec.price}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+### `src/components/AROverlay.jsx`
+```jsx
+import React, { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { createDish3DGroup, exportDishToGLB } from '../three/dishModelBuilder';
+
+export default function AROverlay({ dish, onClose, onFallback3D }) {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const modelViewerRef = useRef(null);
+
+  const [status, setStatus] = useState('Preparing 3D GLB & requesting camera permission…');
+  const [errorInfo, setErrorInfo] = useState(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [glbUrl, setGlbUrl] = useState(null);
+  const [canNativeAr, setCanNativeAr] = useState(false);
+  const [scale, setScale] = useState(1);
+  const [rotationDeg, setRotationDeg] = useState(0);
+
+  const offsetRef = useRef({ x: 0, y: -0.26, z: -2.35 });
+  const dragRef = useRef(false);
+  const scaleRef = useRef(1);
+  const rotRef = useRef(0);
+
+  useEffect(() => { scaleRef.current = scale; }, [scale]);
+  useEffect(() => { rotRef.current = rotationDeg; }, [rotationDeg]);
+
+  useEffect(() => {
+    if (!dish) return;
+    let cancelled = false;
+    let activeStream = null;
+    let animId = 0;
+    let renderer = null;
+    let createdGlb = null;
+
+    async function bootAR() {
+      setErrorInfo(null);
+      setCameraReady(false);
+      setStatus('Generating real-time GLB & checking AR support…');
+
+      try {
+        createdGlb = await exportDishToGLB(dish);
+        if (!cancelled) {
+          setGlbUrl(createdGlb);
+          setTimeout(() => {
+            if (modelViewerRef.current?.canActivateAR) setCanNativeAr(true);
+          }, 300);
+        }
+      } catch {
+        // GLB export is progressive enhancement for Scene Viewer / Quick Look
+      }
+
+      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+        if (!cancelled) {
+          setErrorInfo({
+            title: 'HTTPS Required for Camera AR',
+            message:
+              'Mobile browsers restrict camera and WebXR access to HTTPS or localhost. Once deployed on Cloudflare Pages (automatic HTTPS), your device camera and table placement AR will activate automatically.'
+          });
+          setStatus('Camera blocked: insecure context (non-HTTPS).');
+        }
+        return;
+      }
+
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        if (cancelled) {
+          activeStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        const video = videoRef.current;
+        video.srcObject = activeStream;
+        await video.play();
+        setCameraReady(true);
+        setStatus('Live Camera AR Active • Aim at your dining table & drag dish to position');
+
+        const canvas = canvasRef.current;
+        renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 20);
+
+        scene.add(new THREE.HemisphereLight(0xfff8ea, 0x223328, 1.6));
+        const sun = new THREE.DirectionalLight(0xffe6bd, 2.3);
+        sun.position.set(2, 4, 2);
+        scene.add(sun);
+
+        const dishMesh = createDish3DGroup(dish);
+        dishMesh.rotation.x = 0.28;
+        scene.add(dishMesh);
+
+        const resize = () => {
+          const w = canvas.clientWidth || window.innerWidth;
+          const h = canvas.clientHeight || window.innerHeight;
+          renderer.setSize(w, h, false);
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+        };
+        resize();
+        window.addEventListener('resize', resize);
+
+        const loop = () => {
+          animId = requestAnimationFrame(loop);
+          dishMesh.position.set(offsetRef.current.x, offsetRef.current.y, offsetRef.current.z);
+          dishMesh.scale.setScalar(scaleRef.current * 0.42);
+          dishMesh.rotation.y = THREE.MathUtils.degToRad(rotRef.current);
+          renderer.render(scene, camera);
+        };
+        loop();
+      } catch (err) {
+        if (!cancelled) {
+          setErrorInfo({
+            title: err.name === 'NotAllowedError' ? 'Camera Permission Denied' : 'Camera Unavailable',
+            message:
+              err.name === 'NotAllowedError'
+                ? 'Please grant camera permission in your browser settings so Aachari Spoon can place the dish onto your dining table.'
+                : `Unable to start rear camera (${err.message}). If your mobile device supports Quick Look or Scene Viewer, use "Launch Surface AR" below or return to the 360° 3D view.`
+          });
+          setStatus('Camera permission or AR hardware unavailable.');
+        }
+      }
+    }
+
+    bootAR();
+
+    return () => {
+      cancelled = true;
+      if (activeStream) activeStream.getTracks().forEach((t) => t.stop());
+      if (animId) cancelAnimationFrame(animId);
+      if (renderer) renderer.dispose();
+      if (createdGlb) URL.revokeObjectURL(createdGlb);
+    };
+  }, [dish]);
+
+  if (!dish) return null;
+
+  const handleLaunchNativeAR = async () => {
+    if (navigator.xr) {
+      try {
+        const supported = await navigator.xr.isSessionSupported('immersive-ar');
+        if (supported && modelViewerRef.current?.activateAR) {
+          modelViewerRef.current.activateAR();
+          return;
+        }
+      } catch {
+        // fall through to model-viewer
+      }
+    }
+    if (modelViewerRef.current?.canActivateAR) {
+      modelViewerRef.current.activateAR();
+    } else {
+      setStatus('WebXR / Quick Look is not supported on this browser; using live camera placement.');
+    }
+  };
+
+  return (
+    <div className="ar-overlay" role="dialog" aria-modal="true" aria-label="Augmented Reality View">
+      <div className="ar-stage">
+        <video
+          ref={videoRef}
+          className="ar-video"
+          style={{ display: cameraReady ? 'block' : 'none' }}
+          autoPlay
+          playsInline
+          muted
+        />
+        <canvas
+          ref={canvasRef}
+          className="ar-canvas"
+          style={{ display: cameraReady ? 'block' : 'none' }}
+          onPointerDown={(e) => {
+            dragRef.current = true;
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            if (!dragRef.current) return;
+            offsetRef.current.x = THREE.MathUtils.clamp(offsetRef.current.x + e.movementX * 0.0035, -1.1, 1.1);
+            offsetRef.current.y = THREE.MathUtils.clamp(offsetRef.current.y - e.movementY * 0.0035, -0.9, 0.55);
+          }}
+          onPointerUp={() => { dragRef.current = false; }}
+        />
+
+        <model-viewer
+          ref={modelViewerRef}
+          src={glbUrl || undefined}
+          ar
+          ar-modes="webxr scene-viewer quick-look"
+          camera-controls
+          shadow-intensity="1"
+          alt={`${dish.name} 3D bowl`}
+          style={{ width: 0, height: 0, position: 'absolute', opacity: 0, pointerEvents: 'none' }}
+        />
+
+        <div className="ar-hud-top">
+          <div className="ar-status-pill">{status}</div>
+          <button type="button" className="btn-back" onClick={onClose}>
+            Close AR
+          </button>
+        </div>
+
+        {errorInfo && (
+          <div className="ar-error-card">
+            <h3>{errorInfo.title}</h3>
+            <p>{errorInfo.message}</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-gold" onClick={onFallback3D}>
+                Return to 360° 3D View
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="ar-hud-bottom">
+        <div>
+          <strong style={{ color: 'var(--gold-light)', display: 'block' }}>
+            {dish.name} — ₹{dish.price}
+          </strong>
+          <small style={{ color: 'rgba(250,245,235,0.75)' }}>
+            Drag on camera view to reposition • Use sliders to scale &amp; rotate
+          </small>
+        </div>
+        <div className="ar-controls">
+          <label>
+            Scale
+            <input type="range" min="0.55" max="1.65" step="0.05" value={scale} onChange={(e) => setScale(Number(e.target.value))} />
+          </label>
+          <label>
+            Rotate
+            <input type="range" min="0" max="360" step="1" value={rotationDeg} onChange={(e) => setRotationDeg(Number(e.target.value))} />
+          </label>
+          {canNativeAr && (
+            <button type="button" className="nav-cta" onClick={handleLaunchNativeAR}>
+              Launch Surface AR (WebXR / Quick Look)
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+```
+
+### `src/components/AdminNutritionModal.jsx`
+```jsx
+import React, { useState } from 'react';
+import { ADMIN_STORAGE_KEY, loadAdminOverrides } from '../data/dishes';
+
+export default function AdminNutritionModal({ dish, onClose, onSaved }) {
+  const [serving, setServing] = useState(dish.serving);
+  const [calories, setCalories] = useState(dish.nutrition.calories);
+  const [protein, setProtein] = useState(dish.nutrition.protein);
+  const [carbs, setCarbs] = useState(dish.nutrition.carbs);
+  const [fat, setFat] = useState(dish.nutrition.fat);
+  const [satFat, setSatFat] = useState(dish.nutrition.satFat);
+  const [fibre, setFibre] = useState(dish.nutrition.fibre);
+  const [sugar, setSugar] = useState(dish.nutrition.sugar);
+  const [sodium, setSodium] = useState(dish.nutrition.sodium);
+  const [allergens, setAllergens] = useState(dish.allergens);
+  const [ingredientsText, setIngredientsText] = useState(
+    dish.ingredients.map(([n, q]) => `${n}: ${q}`).join('\n')
+  );
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const overrides = loadAdminOverrides();
+    const parsedIngredients = ingredientsText
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const idx = line.indexOf(':');
+        return idx === -1 ? [line, 'Verified'] : [line.slice(0, idx).trim(), line.slice(idx + 1).trim()];
+      });
+
+    overrides[dish.id] = {
+      serving: serving.trim(),
+      allergens: allergens.trim(),
+      ingredients: parsedIngredients,
+      nutrition: {
+        calories: Number(calories),
+        protein: Number(protein),
+        carbs: Number(carbs),
+        fat: Number(fat),
+        satFat: Number(satFat),
+        fibre: Number(fibre),
+        sugar: Number(sugar),
+        sodium: Number(sodium)
+      }
+    };
+    localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(overrides));
+    onSaved();
+  };
+
+  const handleReset = () => {
+    const overrides = loadAdminOverrides();
+    delete overrides[dish.id];
+    localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(overrides));
+    onSaved();
+  };
+
+  return (
+    <div className="admin-modal" role="dialog" aria-modal="true" aria-label="Admin Recipe & Nutrition Editor">
+      <div className="admin-box">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+          <h3 className="serif" style={{ fontSize: '1.8rem', color: 'var(--forest)' }}>
+            Admin: Verified Recipe &amp; Nutrition
+          </h3>
+          <button type="button" className="btn-back" style={{ background: 'var(--forest)' }} onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <p style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
+          Enter verified kitchen values for <strong>{dish.name}</strong>. Saved values mark the dish as kitchen-verified in local browser storage.
+        </p>
+
+        <form onSubmit={handleSubmit}>
+          <div className="admin-grid">
+            <div className="admin-field"><label>Serving Size</label><input value={serving} onChange={(e) => setServing(e.target.value)} required /></div>
+            <div className="admin-field"><label>Calories (kcal)</label><input type="number" step="1" value={calories} onChange={(e) => setCalories(e.target.value)} required /></div>
+            <div className="admin-field"><label>Protein (g)</label><input type="number" step="0.1" value={protein} onChange={(e) => setProtein(e.target.value)} required /></div>
+            <div className="admin-field"><label>Carbohydrates (g)</label><input type="number" step="0.1" value={carbs} onChange={(e) => setCarbs(e.target.value)} required /></div>
+            <div className="admin-field"><label>Total Fat (g)</label><input type="number" step="0.1" value={fat} onChange={(e) => setFat(e.target.value)} required /></div>
+            <div className="admin-field"><label>Saturated Fat (g)</label><input type="number" step="0.1" value={satFat} onChange={(e) => setSatFat(e.target.value)} required /></div>
+            <div className="admin-field"><label>Dietary Fibre (g)</label><input type="number" step="0.1" value={fibre} onChange={(e) => setFibre(e.target.value)} required /></div>
+            <div className="admin-field"><label>Sugar (g)</label><input type="number" step="0.1" value={sugar} onChange={(e) => setSugar(e.target.value)} required /></div>
+            <div className="admin-field"><label>Sodium (mg)</label><input type="number" step="1" value={sodium} onChange={(e) => setSodium(e.target.value)} required /></div>
+            <div className="admin-field"><label>Allergens</label><input value={allergens} onChange={(e) => setAllergens(e.target.value)} required /></div>
+          </div>
+
+          <div className="admin-field" style={{ marginBottom: 14 }}>
+            <label>Ingredients (one per line as "Ingredient Name: 120 g")</label>
+            <textarea rows={5} value={ingredientsText} onChange={(e) => setIngredientsText(e.target.value)} required />
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+            <button type="button" className="filter-pill" onClick={handleReset}>
+              Reset to Estimate
+            </button>
+            <button type="submit" className="btn btn-forest">
+              Save Verified Values
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+## 5. Main Application Shell
+
+### `src/App.jsx`
+```jsx
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getMergedDishes, RECENT_STORAGE_KEY } from './data/dishes';
+import { generateDishSnapshots } from './three/dishModelBuilder';
+import Navbar from './components/Navbar';
+import Hero from './components/Hero';
+import SearchAndFilter from './components/SearchAndFilter';
+import DishCard from './components/DishCard';
+import DishDetailModal from './components/DishDetailModal';
+import AROverlay from './components/AROverlay';
+import AdminNutritionModal from './components/AdminNutritionModal';
+
+export default function App() {
+  const [dishes, setDishes] = useState(() => getMergedDishes());
+  const [snapshots, setSnapshots] = useState({});
+  const [loading, setLoading] = useState(true);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [sortMode, setSortMode] = useState('featured');
+
+  const [selectedDishId, setSelectedDishId] = useState(null);
+  const [arDish, setArDish] = useState(null);
+  const [adminOpen, setAdminOpen] = useState(false);
+
+  const [recentIds, setRecentIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(RECENT_STORAGE_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
+  const searchInputRef = useRef(null);
+
+  useEffect(() => {
+    const snaps = generateDishSnapshots(dishes);
+    setSnapshots(snaps);
+    const t = setTimeout(() => setLoading(false), 380);
+    return () => clearTimeout(t);
+  }, []); // snapshots generated once on initial mount
+
+  // Scroll reveal observer
+  useEffect(() => {
+    const els = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12 }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  // Lock body scroll when modal open + Escape close
+  useEffect(() => {
+    const isModalOpen = Boolean(selectedDishId || arDish || adminOpen);
+    document.body.style.overflow = isModalOpen ? 'hidden' : '';
+
+    const onKeyDown = (e) => {
+      if (e.key !== 'Escape') return;
+      if (adminOpen) setAdminOpen(false);
+      else if (arDish) setArDish(null);
+      else if (selectedDishId) setSelectedDishId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedDishId, arDish, adminOpen]);
+
+  const openDishDetail = (dish) => {
+    setSelectedDishId(dish.id);
+    const updated = [dish.id, ...recentIds.filter((id) => id !== dish.id)].slice(0, 8);
+    setRecentIds(updated);
+    localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(updated));
+  };
+
+  const selectedDish = useMemo(
+    () => dishes.find((d) => d.id === selectedDishId) || null,
+    [dishes, selectedDishId]
+  );
+
+  const filteredDishes = useMemo(() => {
+    let list = [...dishes];
+    if (activeCategory === 'signature') list = list.filter((d) => d.signature);
+    else if (activeCategory !== 'all') list = list.filter((d) => d.category === activeCategory);
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      list = list.filter(
+        (d) => d.name.toLowerCase().includes(q) || d.description.toLowerCase().includes(q)
+      );
+    }
+
+    if (sortMode === 'price-asc') list.sort((a, b) => a.price - b.price);
+    else if (sortMode === 'price-desc') list.sort((a, b) => b.price - a.price);
+    else if (sortMode === 'name-asc') list.sort((a, b) => a.name.localeCompare(b.name));
+
+    return list;
+  }, [dishes, activeCategory, searchQuery, sortMode]);
+
+  const popularDishes = useMemo(
+    () => dishes.filter((d) => d.popular || d.signature),
+    [dishes]
+  );
+
+  const recentDishes = useMemo(() => {
+    if (!recentIds.length) return dishes.slice(0, 4);
+    return recentIds.map((id) => dishes.find((d) => d.id === id)).filter(Boolean);
+  }, [dishes, recentIds]);
+
+  const refreshDishes = () => {
+    setDishes(getMergedDishes());
+    setAdminOpen(false);
+  };
+
+  return (
+    <>
+      <div className={`app-loader ${loading ? '' : 'hidden'}`} aria-live="polite">
+        <div className="loader-emblem">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#E5C16E" strokeWidth="1.6">
+            <path d="M4 11h16a8 8 0 0 1-16 0Z" />
+            <path d="M8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5" />
+          </svg>
+        </div>
+        <div style={{ textAlign: 'center' }}>
+          <div className="serif" style={{ fontSize: '1.75rem', letterSpacing: '0.16em', color: '#E5C16E' }}>
+            AACHARI SPOON
+          </div>
+          <div style={{ fontSize: '0.8rem', opacity: 0.75 }}>Preparing 3D Culinary Models &amp; AR Kitchen…</div>
+        </div>
+      </div>
+
+      <Navbar onQuickAR={() => setArDish(selectedDish || dishes[0])} />
+
+      <Hero dishes={dishes} onOpenAR={(dish) => setArDish(dish)} />
+
+      <section className="story-strip" aria-label="Experience Steps">
+        <div className="story-inner">
+          <article className="story-card reveal">
+            <div className="story-num">01</div>
+            <h3>Curated Craftsmanship</h3>
+            <p>From slow-simmered black lentils to smoky kadhai paneer and velvety cashew gravies, browse all 17 Chef's Signature Mains.</p>
+          </article>
+          <article className="story-card reveal">
+            <div className="story-num">02</div>
+            <h3>Inspect in True 3D</h3>
+            <p>Rotate each serving bowl 360°, zoom into garnishes, ghee sheen, spice tempering, paneer cubes, and authentic curry textures.</p>
+          </article>
+          <article className="story-card reveal">
+            <div className="story-num">03</div>
+            <h3>Place on Your Table in AR</h3>
+            <p>Use your phone camera, WebXR surface detection, or iOS/Android AR viewer to preview real-world bowl portions at your table.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="section reveal" id="popular">
+        <div className="section-header">
+          <div>
+            <span className="eyebrow">Guest Favourites</span>
+            <h2 className="section-title">Popular &amp; Chef's Signature Picks</h2>
+          </div>
+          <p className="section-desc">
+            Tap any signature dish to launch its interactive 3D bowl, nutrition breakdown, and live table AR preview.
+          </p>
+        </div>
+        <div className="rail">
+          {popularDishes.map((d) => (
+            <button key={d.id} type="button" className="rail-card" onClick={() => openDishDetail(d)}>
+              <img className="rail-thumb" src={snapshots[d.id]} alt={d.name} loading="lazy" />
+              <div>
+                <h4>{d.name}</h4>
+                <span>₹{d.price} • {d.signature ? "Chef's Signature" : 'Popular'}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" id="menu">
+        <div className="section-header reveal">
+          <div>
+            <span className="eyebrow">Aachari Spoon Menu</span>
+            <h2 className="section-title">Chef's Signature Mains</h2>
+          </div>
+          <p className="section-desc">
+            Every dish includes an interactive 3D serving model, ingredient breakdown, estimated nutrition profile, and AR table placement.
+          </p>
+        </div>
+
+        <SearchAndFilter
+          searchInputRef={searchInputRef}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          activeCategory={activeCategory}
+          setActiveCategory={setActiveCategory}
+          sortMode={sortMode}
+          setSortMode={setSortMode}
+          dishes={dishes}
+          onSelectDish={openDishDetail}
+        />
+
+        <div className="menu-grid">
+          {filteredDishes.length ? (
+            filteredDishes.map((dish) => (
+              <DishCard
+                key={dish.id}
+                dish={dish}
+                thumbnail={snapshots[dish.id]}
+                onOpenDetail={openDishDetail}
+                onOpenAR={(d) => setArDish(d)}
+              />
+            ))
+          ) : (
+            <div className="empty-state">
+              <h3 className="serif" style={{ fontSize: '1.9rem', color: 'var(--forest)', marginBottom: 8 }}>
+                No Dish Found
+              </h3>
+              <p style={{ color: 'var(--muted)', marginBottom: 18 }}>
+                We couldn't find any dish matching "<strong>{searchQuery}</strong>". Try Dal Makhani, Paneer Butter Masala, or Palak Paneer.
+              </p>
+              <button
+                type="button"
+                className="btn btn-forest"
+                onClick={() => {
+                  setSearchQuery('');
+                  setActiveCategory('all');
+                }}
+              >
+                Show All 17 Dishes
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="section reveal" id="recent" style={{ paddingTop: 20 }}>
+        <div className="section-header">
+          <div>
+            <span className="eyebrow">Your Tasting Journey</span>
+            <h2 className="section-title">Recently Viewed Dishes</h2>
+          </div>
+        </div>
+        <div className="rail">
+          {recentDishes.map((d) => (
+            <button key={d.id} type="button" className="rail-card" onClick={() => openDishDetail(d)}>
+              <img className="rail-thumb" src={snapshots[d.id]} alt={d.name} loading="lazy" />
+              <div>
+                <h4>{d.name}</h4>
+                <span>₹{d.price} • Tap for 3D &amp; AR</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <DishDetailModal
+        dish={selectedDish}
+        allDishes={dishes}
+        snapshots={snapshots}
+        onClose={() => setSelectedDishId(null)}
+        onSelectDish={openDishDetail}
+        onOpenAR={(d) => setArDish(d)}
+        onOpenAdmin={() => setAdminOpen(true)}
+      />
+
+      {arDish && (
+        <AROverlay
+          dish={arDish}
+          onClose={() => setArDish(null)}
+          onFallback3D={() => {
+            const d = arDish;
+            setArDish(null);
+            openDishDetail(d);
+          }}
+        />
+      )}
+
+      {adminOpen && selectedDish && (
+        <AdminNutritionModal
+          dish={selectedDish}
+          onClose={() => setAdminOpen(false)}
+          onSaved={refreshDishes}
+        />
+      )}
+
+      <button
+        type="button"
+        className="floating-search-btn"
+        aria-label="Jump to Dish Search"
+        onClick={() => {
+          document.getElementById('menu')?.scrollIntoView({ behavior: 'smooth' });
+          setTimeout(() => searchInputRef.current?.focus(), 420);
+        }}
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+      </button>
+
+      <footer>
+        <div className="footer-inner">
+          <div>
+            <div className="serif" style={{ fontSize: '2rem', letterSpacing: '0.12em', color: 'var(--gold-light)' }}>
+              AACHARI SPOON
+            </div>
+            <p style={{ color: 'rgba(250,245,235,0.75)', fontSize: '0.9rem', marginTop: 4 }}>
+              “Experience Every Dish Before You Taste It.”
+            </p>
+          </div>
+          <div style={{ textAlign: 'right', fontSize: '0.84rem', color: 'rgba(250,245,235,0.76)' }}>
+            <div>Chef's Signature Mains • 17 Interactive 3D Dishes</div>
+            <div>React + Vite + Three.js + WebXR / Camera AR</div>
+          </div>
+        </div>
+        <div className="footer-notices">
+          <div>
+            <strong>Please inform the server of any allergies before ordering.</strong>
+            <br />
+            Govt. Taxes as applicable and we levy 10% service charge on the total bill.
+          </div>
+          <div>
+            Nutrition &amp; ingredient weights are labeled as estimated (300 g serving) unless verified by kitchen admin.
+          </div>
+        </div>
+      </footer>
+    </>
+  );
+}
+```
+
+---
+
+## 6. How to Build Locally, Upload to GitHub, and Deploy on Cloudflare Pages
+
+### Step 1: Test Locally & Verify `dist/` Build
+1. Create a folder named `aachari-spoon-menu` and place every file above in its matching path.
+2. Open a terminal inside `aachari-spoon-menu` and run:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Verify the production build outputs cleanly into `dist/`:
+   ```bash
+   npm run build
+   ```
+   *(Optional)* Preview the `dist` build locally:
+   ```bash
+   npm run preview
+   ```
+
+### Step 2: Upload the Project to GitHub
+1. Create a new repository on GitHub (e.g., `aachari-spoon-menu`).
+2. Initialize Git and push your project (`.gitignore` ensures `node_modules` and `dist` are not committed):
+   ```bash
+   git init
+   git add .
+   git commit -m "Initial commit: Aachari Spoon 3D & AR React Menu"
+   git branch -M main
+   git remote add origin https://github.com/<your-username>/aachari-spoon-menu.git
+   git push -u origin main
+   ```
+
+### Step 3: Deploy on Cloudflare Pages (with Automatic HTTPS for Mobile Camera & WebXR AR)
+1. Log in to the **Cloudflare Dashboard** and go to **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
+2. Authorize GitHub and select your `aachari-spoon-menu` repository.
+3. Configure the build settings:
+   - **Production branch:** `main`
+   - **Framework preset:** `Vite`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `dist`
+4. Click **Save and Deploy**.
+5. Once built, Cloudflare Pages provides a live `https://*.pages.dev` URL with automatic HTTPS—allowing mobile phones to open the camera, launch WebXR / Scene Viewer / iOS Quick Look AR, and scan QR codes directly at your restaurant tables.
